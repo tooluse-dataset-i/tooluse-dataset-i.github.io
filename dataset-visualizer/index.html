@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RoboTool Dataset Visualizer</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@0.9.4/css/bulma.min.css">
+<style>
+  body { padding: 1.25rem 1.5rem 2rem; background: #fafafa; }
+  header { margin-bottom: 1.25rem; }
+  h1.title { margin-bottom: 0.25rem; }
+  .home-link { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 1.05rem; font-weight: 600; color: #1f5fa8; text-decoration: none; padding: 0.4rem 0.85rem; border-radius: 6px; background: #eef4fb; border: 1px solid #d6e4f3; transition: background 0.15s; }
+  .home-link:hover { background: #d6e4f3; color: #144078; }
+  .home-link svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+  .layout { display: grid; grid-template-columns: 280px 1fr; gap: 1.5rem; align-items: start; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+  .sidebar { background: #fff; padding: 1rem 1.1rem 1.1rem; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; }
+  @media (max-width: 900px) { .sidebar { position: static; max-height: none; overflow-y: visible; margin-bottom: 1rem; } }
+  .sidebar h2 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: #888; font-weight: 700; margin: 0 0 0.6rem 0; }
+  .filter-group { margin-bottom: 1rem; }
+  .filter-group .label { font-size: 0.85rem; margin-bottom: 0.35rem; color: #444; font-weight: 600; }
+  .checkbox-list { display: flex; flex-direction: column; gap: 0.25rem; max-height: 180px; overflow-y: auto; padding: 0.4rem 0.55rem; border: 1px solid #eee; border-radius: 4px; background: #fcfcfc; }
+  .checkbox-list label { font-size: 0.83rem; cursor: pointer; user-select: none; white-space: nowrap; }
+  .checkbox-list input[type=checkbox] { margin-right: 0.4rem; vertical-align: middle; }
+
+  .sidebar .sort-row { margin: 0.6rem 0 0.85rem; }
+  .sidebar .sort-row .label { font-size: 0.85rem; margin-bottom: 0.25rem; color: #444; font-weight: 600; }
+  .sidebar select { width: 100%; }
+  .sidebar .default-btn { width: 100%; margin-top: 0.4rem; background: #1f5fa8; color: #fff; border: none; padding: 0.55rem; border-radius: 5px; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
+  .sidebar .default-btn:hover { background: #144078; }
+
+  .main-pane .topbar { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+  .count-badge { background: #1f5fa8; color: #fff; padding: 0.3rem 0.75rem; border-radius: 12px; font-size: 0.82rem; font-weight: 600; }
+  .next-btn { background: #fff; color: #1f5fa8; border: 1.5px solid #1f5fa8; padding: 0.4rem 0.95rem; border-radius: 5px; font-weight: 600; cursor: pointer; font-size: 0.85rem; }
+  .next-btn:hover { background: #1f5fa8; color: #fff; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; }
+  .card-task { background: #fff; border-radius: 6px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.07); display: flex; flex-direction: column; }
+  .card-task .thumb-wrap { width: 100%; aspect-ratio: 16/9; background: #222; display: flex; align-items: center; justify-content: center; position: relative; }
+  .card-task img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .card-task .placeholder { color: #aaa; font-size: 0.8rem; }
+  .card-task .cam-tag { position: absolute; bottom: 6px; right: 6px; background: rgba(0,0,0,0.65); color: #fff; padding: 1px 6px; border-radius: 4px; font-size: 0.68rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.02em; pointer-events: none; }
+  .card-task .meta { padding: 0.55rem 0.75rem 0.7rem; font-size: 0.82rem; line-height: 1.35; }
+  .card-task .task-name { font-weight: 600; word-break: break-word; margin-bottom: 0.2rem; color: #333; }
+  .card-task .tags { color: #666; font-size: 0.78rem; margin-bottom: 0.25rem; }
+  .card-task .trials { color: #1f5fa8; font-weight: 600; font-size: 0.8rem; }
+  .card-task[data-video] { cursor: pointer; }
+  .card-task .view-toggle { position: absolute; top: 6px; right: 6px; z-index: 2; background: rgba(0,0,0,0.65); color: #fff; border: 1px solid rgba(255,255,255,0.35); padding: 2px 7px; border-radius: 4px; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.03em; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; cursor: pointer; }
+  .card-task .view-toggle:hover { background: #1f5fa8; border-color: #1f5fa8; }
+  .card-task .view-toggle.is-4dgs { background: #1f5fa8; border-color: #1f5fa8; }
+  </style>
+</head>
+<body>
+<header class="container">
+  <a class="home-link" href="../" title="Back to RoboTool home">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 12l9-9 9 9"/><path d="M5 10v10a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V10"/>
+    </svg>
+    <span>RoboTool Project Page</span>
+  </a>
+  <h1 class="title is-3" style="margin-top: 0.85rem;">RoboTool Dataset Visualizer</h1>
+</header>
+
+<section class="container">
+  <div class="layout">
+    <aside class="sidebar">
+      <h2>Filters</h2>
+      <button id="default-btn" class="default-btn" style="margin-top:0; margin-bottom:1rem;">Default</button>
+      <div class="filter-group">
+        <div class="label">Tool</div>
+        <div id="filter-tools" class="checkbox-list"></div>
+      </div>
+      <div class="filter-group">
+        <div class="label">Action</div>
+        <div id="filter-actions" class="checkbox-list"></div>
+      </div>
+      <div class="filter-group">
+        <div class="label">Object</div>
+        <div id="filter-objects" class="checkbox-list"></div>
+      </div>
+      <div class="sort-row">
+        <div class="label">Sort</div>
+        <div class="select is-small" style="width:100%;">
+          <select id="sort-select" style="width:100%;">
+            <option value="trials_desc">Trials (high &rarr; low)</option>
+            <option value="trials_asc">Trials (low &rarr; high)</option>
+            <option value="alpha_asc">Task name (A &rarr; Z)</option>
+            <option value="alpha_desc">Task name (Z &rarr; A)</option>
+          </select>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-pane">
+      <div class="topbar">
+        <span class="count-badge">65 tasks</span>
+        <button id="next-btn" class="next-btn">View next 15 &rarr;</button>
+      </div>
+      <div id="grid" class="grid"></div>
+    </div>
+  </div>
+</section>
+
+<script>
+const PAGE_SIZE = 15;
+let TASKS = [];
+const state = {
+  tools: new Set(),
+  actions: new Set(),
+  objects: new Set(),
+  sort: 'trials_desc',
+  pageStart: 0
+};
+
+function uniqueValues(field) {
+  const s = new Set();
+  TASKS.forEach(t => (t[field] || []).forEach(v => s.add(v)));
+  return [...s].sort((a, b) => a.localeCompare(b));
+}
+
+function renderCheckboxes(containerId, values, stateSet) {
+  const c = document.getElementById(containerId);
+  c.innerHTML = values.map(v => {
+    const id = `${containerId}__${v}`;
+    return `<label><input type="checkbox" data-value="${v}" id="${id}"> ${v}</label>`;
+  }).join('');
+  c.querySelectorAll('input[type=checkbox]').forEach(cb => {
+    cb.addEventListener('change', e => {
+      const v = e.target.dataset.value;
+      if (e.target.checked) stateSet.add(v); else stateSet.delete(v);
+      state.pageStart = 0;
+      render();
+    });
+  });
+}
+
+function matches(task) {
+  const checkAny = (set, list) => set.size === 0 || list.some(v => set.has(v));
+  return checkAny(state.tools, task.tools)
+      && checkAny(state.actions, task.actions)
+      && checkAny(state.objects, task.objects);
+}
+
+function sortTasks(arr) {
+  const a = arr.slice();
+  switch (state.sort) {
+    case 'trials_desc': a.sort((x, y) => y.trials - x.trials || x.task_dir.localeCompare(y.task_dir)); break;
+    case 'trials_asc': a.sort((x, y) => x.trials - y.trials || x.task_dir.localeCompare(y.task_dir)); break;
+    case 'alpha_asc': a.sort((x, y) => x.task_dir.localeCompare(y.task_dir)); break;
+    case 'alpha_desc': a.sort((x, y) => y.task_dir.localeCompare(x.task_dir)); break;
+  }
+  return a;
+}
+
+// Two views per card: 'rgb' = the original camera preview, '4dgs' = the 4D Gaussian
+// Splatting novel-view render (only present when tasks.json carries video_4dgs).
+function srcForMode(card, mode) {
+  return mode === '4dgs' ? card.dataset.video4dgs : card.dataset.video;
+}
+
+function refreshToggle(card) {
+  const btn = card.querySelector('.view-toggle');
+  if (!btn) return;
+  const is4dgs = card.dataset.mode === '4dgs';
+  btn.textContent = is4dgs ? 'RGB' : '4DGS';
+  btn.title = is4dgs
+    ? 'Show the original camera view'
+    : 'Show the 4D Gaussian Splatting novel view';
+  btn.classList.toggle('is-4dgs', is4dgs);
+}
+
+function playInCard(card, mode) {
+  const src = srcForMode(card, mode);
+  if (!src) return;
+  card.dataset.mode = mode;
+  const existing = card.querySelector('video');
+  if (existing) {
+    existing.src = src;
+    existing.load();
+    const p = existing.play();
+    if (p) p.catch(() => {});
+    refreshToggle(card);
+    return;
+  }
+  const img = card.querySelector('img');
+  if (!img) return;
+  const video = document.createElement('video');
+  video.src = src;
+  video.controls = true;
+  video.autoplay = true;
+  video.muted = true;
+  video.loop = true;
+  video.playsInline = true;
+  video.style.width = img.style.width || '100%';
+  video.style.height = img.style.height || 'auto';
+  video.style.borderRadius = getComputedStyle(img).borderRadius;
+  img.replaceWith(video);
+  refreshToggle(card);
+}
+
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('.view-toggle');
+  if (btn) {
+    e.stopPropagation();
+    const card = btn.closest('.card-task');
+    if (!card) return;
+    playInCard(card, card.dataset.mode === '4dgs' ? 'rgb' : '4dgs');
+    return;
+  }
+  const card = e.target.closest('.card-task');
+  if (!card) return;
+  if (!card.dataset.video && !card.dataset.video4dgs) return;
+  // Only kick off playback from the poster state; once a <video> is in place the
+  // native controls own the clicks.
+  if (!card.querySelector('img')) return;
+  playInCard(card, card.dataset.mode || 'rgb');
+});
+
+function render() {
+  const filtered = TASKS.filter(matches);
+  const ordered = sortTasks(filtered);
+  if (state.pageStart >= ordered.length) state.pageStart = 0;
+  const page = ordered.slice(state.pageStart, state.pageStart + PAGE_SIZE);
+  const html = page.map(t => {
+    const thumb = t.thumbnail
+      ? `<img src="${t.thumbnail}" alt="${t.task_dir}" loading="lazy">`
+      : `<span class="placeholder">no thumbnail</span>`;
+    const tagLine = `${t.tools.join(' | ') || '—'} &middot; ${t.actions.join(' | ') || '—'} &middot; ${t.objects.join(' | ') || '—'}`;
+    let camLabel = '';
+    if (t.camera) {
+      const m = String(t.camera).match(/^cam(\d)_rgb\.mp4$/);
+      if (m) camLabel = `cam${m[1]}`;
+      else if (t.camera === 'main_cam_left_video.mp4') camLabel = 'ego-L';
+      else if (t.camera === 'main_cam_right_video.mp4') camLabel = 'ego-R';
+      else camLabel = String(t.camera).replace('.mp4', '');
+    }
+    const camTag = camLabel ? `<span class="cam-tag">${camLabel}</span>` : '';
+    const toggleBtn = t.video_4dgs
+      ? `<button type="button" class="view-toggle" title="Show the 4D Gaussian Splatting novel view">4DGS</button>`
+      : '';
+    const attrs = [
+      t.video ? ` data-video="${t.video}"` : '',
+      t.video_4dgs ? ` data-video4dgs="${t.video_4dgs}"` : '',
+      (t.video || t.video_4dgs) ? ` style="cursor:pointer;"` : ''
+    ].join('');
+    return `<div class="card-task"${attrs}>
+      <div class="thumb-wrap">${thumb}${camTag}${toggleBtn}</div>
+      <div class="meta">
+        <div class="task-name">${t.task_dir}</div>
+        <div class="tags">${tagLine}</div>
+        <div class="trials">${t.trials} trial${t.trials === 1 ? '' : 's'}</div>
+      </div>
+    </div>`;
+  }).join('');
+  document.getElementById('grid').innerHTML = html || '<p class="has-text-grey">No tasks match the current filters.</p>';
+}
+
+document.getElementById('sort-select').addEventListener('change', e => {
+  state.sort = e.target.value;
+  state.pageStart = 0;
+  render();
+});
+
+document.getElementById('next-btn').addEventListener('click', () => {
+  const filtered = TASKS.filter(matches);
+  const ordered = sortTasks(filtered);
+  state.pageStart += PAGE_SIZE;
+  if (state.pageStart >= ordered.length) state.pageStart = 0;
+  render();
+  document.getElementById('grid').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+document.getElementById('default-btn').addEventListener('click', () => {
+  state.tools.clear(); state.actions.clear(); state.objects.clear();
+  state.sort = 'trials_desc';
+  state.pageStart = 0;
+  document.querySelectorAll('.checkbox-list input[type=checkbox]').forEach(cb => cb.checked = false);
+  document.getElementById('sort-select').value = 'trials_desc';
+  render();
+});
+
+fetch('tasks.json', { cache: 'no-cache' })
+  .then(r => r.json())
+  .then(data => {
+    TASKS = data;
+    renderCheckboxes('filter-tools', uniqueValues('tools'), state.tools);
+    renderCheckboxes('filter-actions', uniqueValues('actions'), state.actions);
+    renderCheckboxes('filter-objects', uniqueValues('objects'), state.objects);
+    render();
+  })
+  .catch(err => {
+    document.getElementById('grid').innerHTML = `<p class="has-text-danger">Failed to load tasks.json: ${err}</p>`;
+  });
+</script>
+</body>
+</html>
